@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>六星占術 判定アプリ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --card-bg: #ffffff;
+            --text-main: #000000;
+            --text-sub: #666666;
+            --accent-blue: #007aff;
+            --accent-green: #34c759;
+            --accent-purple: #af52de;
+            --accent-red: #ff3b30;
+            --accent-orange: #ff9500;
+            --color-saturn: #8e6e46;
+            --color-mars: #e63946;
+            --color-venus: #d4af37;
+            --color-uranus: #00b4d8;
+            --color-jupiter: #2ca02c;
+            --color-mercury: #005bb5;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans JP', -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 6px 12px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* =============================================
+           OPENING SCREEN — SIMPLE
+        ============================================= */
+        #openingScreen {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #08080f;
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+        .opening-content {
+            text-align: center;
+            animation: fadeUp 0.8s ease forwards;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .opening-hex {
+            position: relative;
+            width: 100px; height: 100px;
+            margin: 0 auto 20px;
+            animation: hexPulse 2.8s ease-in-out infinite;
+        }
+        .opening-hex svg { width: 100%; height: 100%; }
+        @keyframes hexPulse {
+            0%, 100% { filter: drop-shadow(0 0 10px rgba(180,130,255,0.4)); }
+            50%       { filter: drop-shadow(0 0 26px rgba(180,130,255,0.85)); }
+        }
+        .opening-hex-label {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Shippori Mincho', serif;
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(220,200,255,0.9);
+            letter-spacing: 2px;
+        }
+        .opening-title {
+            font-family: 'Shippori Mincho', serif;
+            font-size: 52px;
+            font-weight: 800;
+            letter-spacing: 6px;
+            background: linear-gradient(135deg, #e8d8ff 0%, #c4a0ff 50%, #9e6fff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 14px;
+        }
+        .opening-sub {
+            font-family: 'Shippori Mincho', serif;
+            font-size: 12px;
+            letter-spacing: 4px;
+            color: rgba(255,255,255,0.35);
+            margin-bottom: 40px;
+        }
+        .opening-tap {
+            font-family: 'Shippori Mincho', serif;
+            font-size: 12px;
+            letter-spacing: 4px;
+            color: rgba(200,170,255,0.6);
+            animation: blinkSoft 2s ease-in-out infinite;
+        }
+        @keyframes blinkSoft {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        /* =============================================
+           MAIN APP STYLES
+        ============================================= */
+        .container {
+            width: 100%; max-width: 400px;
+            background-color: var(--card-bg);
+            border-radius: 16px; padding: 14px 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            box-sizing: border-box; margin-bottom: 6px;
+        }
+        .header-area { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        h1 { font-size: 18px; margin: 0 0 8px 0; font-weight: 600; }
+        .sound-toggle { background-color: #e5e5ea; color: #333; border: none; border-radius: 15px; padding: 6px 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .sound-toggle.active { background-color: var(--accent-orange); color: white; }
+        .input-group { display: flex; flex-direction: column; margin-bottom: 6px; }
+        label { font-size: 12px; color: var(--text-sub); margin-bottom: 3px; font-weight: bold; }
+        input[type="text"] { font-family: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #d1d1d6; border-radius: 10px; outline: none; -webkit-appearance: none; }
+        #birthdateStr { background-color: #eef4ff; }
+        #personName   { background-color: #f0faf2; }
+        .btn-group { display: flex; gap: 8px; width: 100%; }
+        button.primary-btn { background-color: var(--accent-blue); color: white; font-size: 16px; font-weight: 600; border: none; border-radius: 12px; padding: 12px; flex: 2; cursor: pointer; }
+        button.secondary-btn { background-color: #e5e5ea; color: #333; font-size: 16px; font-weight: 600; border: none; border-radius: 12px; padding: 12px; flex: 1; cursor: pointer; }
+        .result-area { margin-top: 20px; padding-top: 15px; border-top: 1px solid #e5e5ea; text-align: center; display: none; }
+        .star-name { font-size: 28px; font-weight: bold; margin: 5px 0 10px 0; }
+        .color-saturn { color: var(--color-saturn) !important; }
+        .color-mars { color: var(--color-mars) !important; }
+        .color-venus { color: var(--color-venus) !important; }
+        .color-uranus { color: var(--color-uranus) !important; }
+        .color-jupiter { color: var(--color-jupiter) !important; }
+        .color-mercury { color: var(--color-mercury) !important; }
+        .reigou-purple { color: var(--accent-purple) !important; }
+
+        /* --- 並び替えボタン --- */
+        .sort-bar {
+            display: flex; gap: 4px; margin-bottom: 10px;
+            flex-wrap: nowrap;
+        }
+        .sort-btn {
+            font-family: inherit; font-size: 10px; font-weight: bold;
+            padding: 4px 7px; border-radius: 20px;
+            border: 1.5px solid #d1d1d6;
+            background: #f2f2f7; color: #555;
+            cursor: pointer; transition: all 0.15s;
+            white-space: nowrap; flex: 1;
+            text-align: center;
+        }
+        .sort-btn.active { background: #333; color: #fff; border-color: #333; }
+
+        .history-list-wrapper { max-height: 480px; overflow-y: auto; border-bottom: 1px solid #e5e5ea; border-top: 1px solid #e5e5ea; }
+        .history-item { padding: 12px 10px; border-bottom: 1px solid #f2f2f7; display: flex; align-items: center; gap: 10px; }
+        .history-info { flex: 1; text-align: left; min-width: 0; padding-left: 2px; }
+        .history-name-wrapper { display: flex; align-items: baseline; gap: 4px; }
+        .history-name { font-weight: bold; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .history-age { font-size: 12px; color: var(--text-sub); font-weight: normal; flex-shrink: 0; }
+        .history-date { font-size: 11px; color: var(--text-sub); white-space: nowrap; margin-top: 2px; }
+        .history-blood-select { font-family: inherit; font-size: 11px; font-weight: bold; padding: 4px 20px 4px 6px; margin-top: 6px; border: 1px solid #d1d1d6; border-radius: 6px; outline: none; appearance: none; -webkit-appearance: none; background-repeat: no-repeat; background-position: right 4px center; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="%23666" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>'); }
+        .blood-a { background-color: #ffe5e5 !important; color: #ff3b30 !important; border-color: #ffcccc !important; }
+        .blood-b { background-color: #e5f7d9 !important; color: #34c759 !important; border-color: #cceeb5 !important; }
+        .blood-o { background-color: #f0f8ff !important; color: #005bb5 !important; border-color: #b3d4fc !important; }
+        .blood-ab { background-color: #fff0d4 !important; color: #ff9500 !important; border-color: #ffe0b2 !important; }
+        .history-result { font-size: 14px; font-weight: bold; text-align: right; flex-shrink: 0; padding-right: 2px; }
+        .image-btn { background-color: var(--accent-purple); color: white; padding: 12px; border-radius: 12px; width: 100%; border: none; font-weight: bold; margin-top: 15px; cursor: pointer; }
+        .delete-btn { background-color: #ffe5e5; color: var(--accent-red); border: none; padding: 6px 8px; border-radius: 8px; font-size: 11px; font-weight: bold; flex-shrink: 0; }
+        .delete-all-btn { color: var(--accent-red); text-align: center; padding: 10px; font-weight: bold; font-size: 13px; width: 100%; background: none; border: none; cursor: pointer; margin-top: 10px; }
+        .backup-area { display: flex; gap: 8px; margin-top: 15px; }
+        .backup-btn { flex: 1; display: flex; justify-content: center; align-items: center; background-color: #f2f2f7; color: #333; border: 1px solid #d1d1d6; padding: 12px; border-radius: 10px; font-size: 12px; font-weight: bold; cursor: pointer; box-sizing: border-box; margin: 0; }
+        input[type="file"] { display: none; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 16px; width: 85%; text-align: center; }
+        #exportedImage { max-width: 100%; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+    <!-- ===== OPENING ===== -->
+    <div id="openingScreen">
+        <div class="opening-content">
+            <div class="opening-hex">
+                <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="50,4 93,27.5 93,72.5 50,96 7,72.5 7,27.5"
+                        stroke="rgba(200,170,255,0.7)" stroke-width="1.2" fill="rgba(200,170,255,0.04)"/>
+                    <polygon points="50,14 85,32.5 85,67.5 50,86 15,67.5 15,32.5"
+                        stroke="rgba(200,170,255,0.25)" stroke-width="0.8" fill="none"/>
+                    <circle cx="50" cy="4"    r="2.5" fill="rgba(200,170,255,0.9)"/>
+                    <circle cx="93" cy="27.5" r="2.5" fill="rgba(200,170,255,0.9)"/>
+                    <circle cx="93" cy="72.5" r="2.5" fill="rgba(200,170,255,0.9)"/>
+                    <circle cx="50" cy="96"   r="2.5" fill="rgba(200,170,255,0.9)"/>
+                    <circle cx="7"  cy="72.5" r="2.5" fill="rgba(200,170,255,0.9)"/>
+                    <circle cx="7"  cy="27.5" r="2.5" fill="rgba(200,170,255,0.9)"/>
+                    <!-- 中心の六つの点 -->
+                    <circle cx="50" cy="30" r="1.5" fill="rgba(200,170,255,0.5)"/>
+                    <circle cx="65" cy="39" r="1.5" fill="rgba(200,170,255,0.5)"/>
+                    <circle cx="65" cy="61" r="1.5" fill="rgba(200,170,255,0.5)"/>
+                    <circle cx="50" cy="70" r="1.5" fill="rgba(200,170,255,0.5)"/>
+                    <circle cx="35" cy="61" r="1.5" fill="rgba(200,170,255,0.5)"/>
+                    <circle cx="35" cy="39" r="1.5" fill="rgba(200,170,255,0.5)"/>
+                </svg>
+                <div class="opening-hex-label">六星</div>
+            </div>
+            <div class="opening-title">六星占術</div>
+            <div class="opening-sub">運命の星を導き出せ</div>
+            <div class="opening-tap">タップして開始</div>
+        </div>
+    </div>
+
+    <!-- ===== MAIN APP ===== -->
+    <div class="container" id="mainContainer" style="display: none;">
+        <div class="header-area">
+            <h1>六星占術 判定</h1>
+            <button id="soundToggleBtn" class="sound-toggle active" onclick="toggleSound()">🔊 音: ON</button>
+        </div>
+        <div class="input-group">
+            <label>生年月日（8桁の数字）</label>
+            <input type="text" id="birthdateStr" inputmode="numeric" placeholder="例: 19670703" maxlength="8">
+        </div>
+        <div class="input-group">
+            <label>名前（保存用）</label>
+            <input type="text" id="personName" placeholder="名前を入力してください">
+        </div>
+        <div class="btn-group">
+            <button class="primary-btn" onclick="calculateDestiny()">占う</button>
+            <button class="secondary-btn" onclick="clearInputs()">クリア</button>
+        </div>
+        <div id="result" class="result-area">
+            <div id="subProfileDisplay" style="font-size:13px; color:var(--text-sub); font-weight:bold;"></div>
+            <div id="starDisplay" class="star-name"></div>
+            <div id="reigouDisplay" style="font-size:18px; font-weight:bold; margin-top:5px; line-height:1.4;"></div>
+            <button class="primary-btn" style="background-color: var(--accent-green); margin-top: 15px; width: 100%;" onclick="saveRecord()">保存する</button>
+            <div id="successMsg" style="color: var(--accent-green); font-weight: bold; display: none; margin-top:10px;">保存しました！</div>
+        </div>
+    </div>
+
+    <div class="container" id="historyContainer" style="display: none;">
+        <h1>保存した履歴</h1>
+
+        <!-- 並び替えボタン -->
+        <div class="sort-bar">
+            <button class="sort-btn active" id="sortBtnDefault"   onclick="setSort('default')">📋 入力順</button>
+            <button class="sort-btn" id="sortBtnStar"             onclick="setSort('star')">⭐ 星人順</button>
+            <button class="sort-btn" id="sortBtnBlood"            onclick="setSort('blood')">🩸 血液型</button>
+            <button class="sort-btn" id="sortBtnStarblood"        onclick="setSort('starblood')">⭐🩸 複合</button>
+        </div>
+
+        <div class="history-list-wrapper">
+            <ul id="historyList" style="list-style:none; padding:0; margin:0;"></ul>
+        </div>
+
+        <button class="image-btn" onclick="createImage()">📸 一覧を画像で保存</button>
+        <div class="backup-area">
+            <button class="backup-btn" onclick="exportBackup()">💾 バックアップ保存</button>
+            <label class="backup-btn">
+                📂 データを復元
+                <input type="file" id="importFile" accept=".json" onchange="importBackup(event)">
+            </label>
+        </div>
+        <button class="delete-all-btn" onclick="openDeleteAllModal()">履歴をすべて削除</button>
+    </div>
+
+    <div id="deleteModal" class="modal-overlay">
+        <div class="modal-content">
+            <p id="deleteModalTitle" style="font-weight:bold;"></p>
+            <p id="deleteModalMessage" style="font-size:13px; color:#666;"></p>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button style="flex:1; padding:10px; border:none; border-radius:10px; background:#e5e5ea;" onclick="closeModal()">戻る</button>
+                <button style="flex:1; padding:10px; border:none; border-radius:10px; background:var(--accent-red); color:white;" onclick="executeDelete()">削除</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="imageModal" class="modal-overlay">
+        <div class="modal-content">
+            <p style="font-weight:bold;">書き出し完了</p>
+            <p style="font-size:11px; color:#666;">画像を長押しして保存</p>
+            <img id="exportedImage">
+            <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="document.getElementById('imageModal').style.display='none'">閉じる</button>
+        </div>
+    </div>
+
+    <script>
+        /* ===== OPENING ===== */
+        document.getElementById('openingScreen').addEventListener('click', function() {
+            playRetroIntro();
+            document.getElementById('openingScreen').style.display = 'none';
+            document.getElementById('mainContainer').style.display = 'block';
+            loadHistory();
+        });
+
+        /* ===== SORT ===== */
+        // 星人順: 土星＋/－、金星＋/－、火星＋/－、天王星＋/－、木星＋/－、水星＋/－
+        const STAR_ORDER = {
+            "土星人(＋)": 0,  "土星人(－)": 1,
+            "金星人(＋)": 2,  "金星人(－)": 3,
+            "火星人(＋)": 4,  "火星人(－)": 5,
+            "天王星人(＋)": 6,"天王星人(－)": 7,
+            "木星人(＋)": 8,  "木星人(－)": 9,
+            "水星人(＋)": 10, "水星人(－)": 11
+        };
+        const BLOOD_ORDER = { "A型": 0, "B型": 1, "O型": 2, "AB型": 3 };
+
+        let currentSort = 'default';
+
+        function setSort(mode) {
+            playSound('click');
+            currentSort = mode;
+            ['Default','Star','Blood','Starblood'].forEach(s => {
+                document.getElementById('sortBtn' + s).classList.toggle('active', mode === s.toLowerCase());
+            });
+            loadHistory();
+        }
+
+        function getSortedHistory(history) {
+            // 元インデックスを付与してからソート
+            const arr = history.map((item, i) => ({ ...item, _origIdx: i }));
+            if (currentSort === 'star') {
+                arr.sort((a, b) => (STAR_ORDER[a.star] ?? 99) - (STAR_ORDER[b.star] ?? 99));
+            } else if (currentSort === 'blood') {
+                arr.sort((a, b) => {
+                    const ao = a.bloodType ? (BLOOD_ORDER[a.bloodType] ?? 99) : 99;
+                    const bo = b.bloodType ? (BLOOD_ORDER[b.bloodType] ?? 99) : 99;
+                    return ao - bo;
+                });
+            } else if (currentSort === 'starblood') {
+                arr.sort((a, b) => {
+                    const starDiff = (STAR_ORDER[a.star] ?? 99) - (STAR_ORDER[b.star] ?? 99);
+                    if (starDiff !== 0) return starDiff;
+                    const ao = a.bloodType ? (BLOOD_ORDER[a.bloodType] ?? 99) : 99;
+                    const bo = b.bloodType ? (BLOOD_ORDER[b.bloodType] ?? 99) : 99;
+                    return ao - bo;
+                });
+            }
+            // default はそのまま（入力順 = localStorage順）
+            return arr;
+        }
+
+        /* ===== SOUND ===== */
+        let currentResultData = null;
+        let deleteTargetIndex = -1;
+        let isSoundOn = true;
+        let introOscillators = [];
+        const zodiacList = ["子(ねずみ)","丑(うし)","寅(とら)","卯(うさぎ)","辰(たつ)","巳(へび)","午(うま)","未(ひつじ)","申(さる)","酉(とり)","戌(いぬ)","亥(いのしし)"];
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playRetroIntro() {
+            if (!isSoundOn) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const now = audioCtx.currentTime;
+
+            // キック（ドスン）× 2
+            [0.0, 0.12].forEach(delay => {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(180, now + delay);
+                o.frequency.exponentialRampToValueAtTime(40, now + delay + 0.1);
+                o.connect(g); g.connect(audioCtx.destination);
+                g.gain.setValueAtTime(0.18, now + delay);
+                g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.12);
+                o.start(now + delay); o.stop(now + delay + 0.15);
+                introOscillators.push(o);
+            });
+
+            // スネア（バシッ）
+            const bufSize = audioCtx.sampleRate * 0.1;
+            const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            const sg = audioCtx.createGain();
+            const sf = audioCtx.createBiquadFilter();
+            sf.type = 'highpass'; sf.frequency.value = 1500;
+            src.connect(sf); sf.connect(sg); sg.connect(audioCtx.destination);
+            sg.gain.setValueAtTime(0.12, now + 0.26);
+            sg.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            src.start(now + 0.26); src.stop(now + 0.4);
+
+            // ギターコード＋シンセリード（同時に）
+            [
+                [220.00, 0.42, 0.15, 'sawtooth', 0.05],
+                [440.00, 0.42, 0.15, 'sawtooth', 0.05],
+                [880.00, 0.58, 0.12, 'square',   0.06],
+                [1318.5, 0.72, 0.28, 'square',   0.06],
+            ].forEach(([freq, delay, dur, type, vol]) => {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.type = type; o.frequency.value = freq;
+                o.connect(g); g.connect(audioCtx.destination);
+                g.gain.setValueAtTime(0, now + delay);
+                g.gain.linearRampToValueAtTime(vol, now + delay + 0.01);
+                g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+                o.start(now + delay); o.stop(now + delay + dur + 0.05);
+                introOscillators.push(o);
+            });
+        }
+
+        function playSound(type) {
+            if (!isSoundOn) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+            if (type === 'click') {
+                o.type='sine'; o.frequency.setValueAtTime(600,now); o.frequency.exponentialRampToValueAtTime(300,now+0.1);
+                g.gain.setValueAtTime(0.08,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.1);
+                o.start(now); o.stop(now+0.1);
+            } else if (type === 'success') {
+                o.type='triangle'; o.frequency.setValueAtTime(523.25,now); o.frequency.setValueAtTime(659.25,now+0.1); o.frequency.setValueAtTime(783.99,now+0.2);
+                g.gain.setValueAtTime(0.06,now); g.gain.linearRampToValueAtTime(0,now+0.4);
+                o.start(now); o.stop(now+0.4);
+            } else if (type === 'delete') {
+                o.type='square'; o.frequency.setValueAtTime(150,now); o.frequency.exponentialRampToValueAtTime(50,now+0.2);
+                g.gain.setValueAtTime(0.06,now); g.gain.linearRampToValueAtTime(0,now+0.2);
+                o.start(now); o.stop(now+0.2);
+            } else if (type === 'clear') {
+                o.type='sine'; o.frequency.setValueAtTime(800,now); o.frequency.linearRampToValueAtTime(100,now+0.15);
+                g.gain.setValueAtTime(0.04,now); g.gain.linearRampToValueAtTime(0,now+0.15);
+                o.start(now); o.stop(now+0.15);
+            }
+        }
+
+        function toggleSound() {
+            isSoundOn = !isSoundOn;
+            const btn = document.getElementById('soundToggleBtn');
+            if (isSoundOn) { btn.textContent = "🔊 音: ON"; btn.classList.add("active"); playSound('click'); }
+            else { btn.textContent = "🔈 音: OFF"; btn.classList.remove("active"); }
+        }
+
+        function getAgeFromDate(dateStr) {
+            if (!dateStr) return "";
+            const [y,m,d] = dateStr.split('/').map(Number);
+            const today = new Date();
+            let age = today.getFullYear() - y;
+            if (today.getMonth()+1 < m || (today.getMonth()+1 === m && today.getDate() < d)) age--;
+            return age;
+        }
+
+        function clearInputs() {
+            playSound('clear');
+            document.getElementById('birthdateStr').value = '';
+            document.getElementById('personName').value = '';
+            document.getElementById('result').style.display = 'none';
+        }
+
+        function calculateDestiny() {
+            const dateInput = document.getElementById('birthdateStr').value.trim();
+            if (!/^\d{8}$/.test(dateInput)) { alert("生年月日は8桁の数字で入力してください"); return; }
+            playSound('click');
+            const year  = parseInt(dateInput.substring(0,4),10);
+            const month = parseInt(dateInput.substring(4,6),10);
+            const day   = parseInt(dateInput.substring(6,8),10);
+            const diff  = Math.floor((new Date(Date.UTC(year,month-1,day)) - new Date(Date.UTC(2000,0,1))) / 86400000);
+            const sn    = ((54 + diff) % 60 + 60) % 60 + 1;
+            let starType="", starClass="", oppositeType="";
+            if      (sn<=10) { starType="土星";   starClass="color-saturn";  oppositeType="天王星"; }
+            else if (sn<=20) { starType="金星";   starClass="color-venus";   oppositeType="木星";   }
+            else if (sn<=30) { starType="火星";   starClass="color-mars";    oppositeType="水星";   }
+            else if (sn<=40) { starType="天王星"; starClass="color-uranus";  oppositeType="土星";   }
+            else if (sn<=50) { starType="木星";   starClass="color-jupiter"; oppositeType="金星";   }
+            else             { starType="水星";   starClass="color-mercury"; oppositeType="火星";   }
+            const isPlus = (year % 2 === 0);
+            const sign   = isPlus ? "(＋)" : "(－)";
+            const finalStarName = starType + "人" + sign;
+            const subStarName   = oppositeType + "人" + sign;
+            const zIdx = (year - 4 + 1200) % 12;
+            let isReigou = false;
+            if (starType==="土星"   && ((isPlus&&zIdx===10)||(!isPlus&&zIdx===11))) isReigou=true;
+            if (starType==="金星"   && ((isPlus&&zIdx===8) ||(!isPlus&&zIdx===9)))  isReigou=true;
+            if (starType==="火星"   && ((isPlus&&zIdx===6) ||(!isPlus&&zIdx===7)))  isReigou=true;
+            if (starType==="天王星" && ((isPlus&&zIdx===4) ||(!isPlus&&zIdx===5)))  isReigou=true;
+            if (starType==="木星"   && ((isPlus&&zIdx===2) ||(!isPlus&&zIdx===3)))  isReigou=true;
+            if (starType==="水星"   && ((isPlus&&zIdx===0) ||(!isPlus&&zIdx===1)))  isReigou=true;
+            const sd = document.getElementById('starDisplay');
+            sd.textContent = finalStarName; sd.className = "star-name " + starClass;
+            document.getElementById('subProfileDisplay').textContent = zodiacList[zIdx] + "年生まれ (" + getAgeFromDate(`${year}/${month}/${day}`) + "歳)";
+            document.getElementById('reigouDisplay').innerHTML = isReigou
+                ? `<div class="reigou-purple">霊合星人</div><div style="font-size:12px;color:#666;font-weight:normal;">(サブ: ${subStarName})</div>` : '';
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('successMsg').style.display = 'none';
+            currentResultData = { date:`${year}/${month}/${day}`, star:finalStarName, isReigou, subStar:subStarName, zodiac:zodiacList[zIdx], starClass };
+        }
+
+        function saveRecord() {
+            playSound('success');
+            const name = document.getElementById('personName').value.trim() || "名前なし";
+            currentResultData.name = name;
+            let history = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]');
+            history.unshift(currentResultData);
+            localStorage.setItem('rokuseiHistory', JSON.stringify(history));
+            document.getElementById('successMsg').style.display = 'block';
+            loadHistory();
+        }
+
+        function loadHistory() {
+            const rawHistory = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]');
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            if (rawHistory.length > 0) {
+                document.getElementById('historyContainer').style.display = 'block';
+                getSortedHistory(rawHistory).forEach(item => {
+                    const origIdx = item._origIdx;
+                    const bClass  = {A型:'blood-a',B型:'blood-b',O型:'blood-o',AB型:'blood-ab'}[item.bloodType] || '';
+                    const age     = getAgeFromDate(item.date);
+                    const li = document.createElement('li');
+                    li.className = 'history-item';
+                    li.innerHTML = `
+                        <div class="history-info">
+                            <div class="history-name-wrapper">
+                                <div class="history-name">${item.name}</div>
+                                <div class="history-age">(${age}歳)</div>
+                            </div>
+                            <div class="history-date">${item.date} (${item.zodiac})</div>
+                            <select class="history-blood-select ${bClass}" onchange="updateBlood(${origIdx}, this.value)">
+                                <option value="">血液型: 未設定</option>
+                                <option value="A型"  ${item.bloodType==='A型' ?'selected':''}>A型</option>
+                                <option value="B型"  ${item.bloodType==='B型' ?'selected':''}>B型</option>
+                                <option value="O型"  ${item.bloodType==='O型' ?'selected':''}>O型</option>
+                                <option value="AB型" ${item.bloodType==='AB型'?'selected':''}>AB型</option>
+                            </select>
+                        </div>
+                        <div class="history-result">
+                            <div class="${item.starClass}">${item.star}</div>
+                            ${item.isReigou ? `<div class="reigou-purple" style="font-size:10px;">霊合星人</div><div style="font-size:9px;color:#666;">(${item.subStar})</div>` : ''}
+                        </div>
+                        <button class="delete-btn" onclick="openDeleteModal(${origIdx},'${item.name}')">削除</button>
+                    `;
+                    list.appendChild(li);
+                });
+            } else {
+                document.getElementById('historyContainer').style.display = 'none';
+            }
+        }
+
+        function updateBlood(index, val) {
+            playSound('click');
+            let history = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]');
+            history[index].bloodType = val;
+            localStorage.setItem('rokuseiHistory', JSON.stringify(history));
+            loadHistory();
+        }
+
+        function exportBackup() {
+            playSound('success');
+            const blob = new Blob([localStorage.getItem('rokuseiHistory')||'[]'], {type:'application/json'});
+            const url  = URL.createObjectURL(blob);
+            const a    = document.createElement('a');
+            a.href = url;
+            a.download = `六星占術バックアップ_${new Date().toISOString().slice(0,10).replace(/-/g,'')}.json`;
+            a.click(); URL.revokeObjectURL(url);
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        let cur = JSON.parse(localStorage.getItem('rokuseiHistory')||'[]');
+                        let merged = imported.concat(cur).filter((v,i,a)=>a.findIndex(t=>t.name===v.name&&t.date===v.date)===i);
+                        localStorage.setItem('rokuseiHistory', JSON.stringify(merged));
+                        playSound('success'); alert("バックアップからデータを復元しました！"); loadHistory();
+                    } else { alert("正しいバックアップファイルではありません。"); }
+                } catch { alert("ファイルの読み込みに失敗しました。"); }
+            };
+            reader.readAsText(file); event.target.value='';
+        }
+
+        function openDeleteModal(i, name) {
+            playSound('click'); deleteTargetIndex = i;
+            document.getElementById('deleteModalTitle').textContent   = "個別削除";
+            document.getElementById('deleteModalMessage').textContent = name + " さんを削除しますか？";
+            document.getElementById('deleteModal').style.display = 'flex';
+        }
+        function openDeleteAllModal() {
+            playSound('click'); deleteTargetIndex = -1;
+            document.getElementById('deleteModalTitle').textContent   = "履歴の全削除";
+            document.getElementById('deleteModalMessage').textContent = "すべての記録を消去します。よろしいですか？";
+            document.getElementById('deleteModal').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('deleteModal').style.display='none'; }
+        function executeDelete() {
+            playSound('delete');
+            let history = JSON.parse(localStorage.getItem('rokuseiHistory')||'[]');
+            if (deleteTargetIndex===-1) { localStorage.removeItem('rokuseiHistory'); }
+            else { history.splice(deleteTargetIndex,1); localStorage.setItem('rokuseiHistory',JSON.stringify(history)); }
+            closeModal(); loadHistory();
+        }
+
+        function createImage() {
+            playSound('success');
+            const rawHistory = JSON.parse(localStorage.getItem('rokuseiHistory')||'[]');
+            const sorted = getSortedHistory(rawHistory);
+            const canvas2 = document.createElement('canvas'), ctx = canvas2.getContext('2d');
+            const colW=450, rowH=130, padding=60;
+            const cols = Math.ceil(sorted.length/10)||1;
+            canvas2.width  = colW * cols;
+            canvas2.height = (Math.min(sorted.length,10)*rowH)+padding+40;
+            ctx.fillStyle="#f2f2f7"; ctx.fillRect(0,0,canvas2.width,canvas2.height);
+            ctx.fillStyle="#000"; ctx.font="bold 24px sans-serif"; ctx.textAlign="center";
+            ctx.fillText("六星占術 判定リスト", canvas2.width/2, 40);
+            const colors = {"color-saturn":"#8e6e46","color-mars":"#e63946","color-venus":"#d4af37","color-uranus":"#00b4d8","color-jupiter":"#2ca02c","color-mercury":"#005bb5"};
+            const bColors = {"A型":"#ff3b30","B型":"#34c759","O型":"#005bb5","AB型":"#ff9500"};
+            sorted.forEach((item,i) => {
+                const c=Math.floor(i/10), r=i%10;
+                const x=c*colW+20, y=r*rowH+80;
+                ctx.fillStyle="#fff"; ctx.fillRect(x,y,colW-40,rowH-10);
+                ctx.fillStyle="#000"; ctx.font="bold 18px sans-serif"; ctx.textAlign="left";
+                ctx.fillText(item.name, x+15, y+35);
+                const nw = ctx.measureText(item.name).width;
+                ctx.font="14px sans-serif"; ctx.fillStyle="#666";
+                ctx.fillText(`(${getAgeFromDate(item.date)}歳)`, x+15+nw+5, y+35);
+                ctx.font="12px sans-serif"; ctx.fillText(`${item.date} (${item.zodiac})`, x+15, y+60);
+                if (item.bloodType) { ctx.fillStyle=bColors[item.bloodType]; ctx.fillText(item.bloodType, x+15, y+85); }
+                ctx.fillStyle=colors[item.starClass]; ctx.font="bold 18px sans-serif"; ctx.textAlign="right";
+                ctx.fillText(item.star, x+colW-55, y+45);
+                if (item.isReigou) {
+                    ctx.font="bold 14px sans-serif"; ctx.fillStyle="#af52de"; ctx.fillText("霊合星人", x+colW-55, y+70);
+                    ctx.font="10px sans-serif"; ctx.fillStyle="#666"; ctx.fillText("(サブ:"+item.subStar+")", x+colW-55, y+90);
+                }
+            });
+            document.getElementById('exportedImage').src = canvas2.toDataURL();
+            document.getElementById('imageModal').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
